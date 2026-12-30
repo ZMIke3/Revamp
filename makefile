@@ -1,48 +1,45 @@
-CC = gcc
+# Build with MSVC + nvcc on Windows (make runs commands through Git's sh).
+# Run from the "x64 Native Tools Command Prompt for VS":
+#   mingw32-make            -> build program.exe
+#   mingw32-make debug      -> debug build (run "clean" first)
+#   mingw32-make clean      -> delete build output
 
-TARGET = revamp.dll
+CC        = nvcc
+HOSTFLAGS = -W3 -std:c17
+CFLAGS    = -O2 -Xcompiler "$(HOSTFLAGS)"
+CUFLAGS   = -O2 -Xcompiler "-W3"
+LDFLAGS   =
 
-SRC_DIR = src
-INTERNAL_DIR = internal
-PUBLIC_INC_DIR = include
-BUILD_DIR = build
+TARGET   = program.exe
+BUILDDIR = build
+SRCS     = tests.c mem.c array.c utils.c reJson.c
+CUSRCS   = vecadd.cu
+HEADERS  = mem.h array.h reCuda.h
+OBJS     = $(SRCS:%.c=$(BUILDDIR)/%.obj) $(CUSRCS:%.cu=$(BUILDDIR)/%.obj)
 
-PREFIX ?= /usr/local
-
-CFLAGS = -std=c11 -O2 -I$(INTERNAL_DIR) -I$(PUBLIC_INC_DIR)
-
-LDFLAGS = -shared
-
-# Optional BLAS support (user supplies this)
-# Example:
-#   make BLAS="-lopenblas"
-#   make BLAS="-LC:/msys64/mingw64/lib -lopenblas"
-BLAS ?=
-
-SRCS = $(wildcard $(SRC_DIR)/*.c)
-
-OBJS = $(patsubst $(SRC_DIR)/%.c,$(BUILD_DIR)/%.o,$(SRCS))
+.PHONY: all debug clean
 
 all: $(TARGET)
 
+# nvcc links cudart automatically
 $(TARGET): $(OBJS)
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(BLAS)
+	$(CC) $(LDFLAGS) $^ -o $@
 
-$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
-	mkdir -p $(BUILD_DIR)
+# Rebuild any object when a header changes
+$(BUILDDIR)/%.obj: %.c $(HEADERS) | $(BUILDDIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-install: $(TARGET)
-	mkdir -p $(PREFIX)/lib
-	mkdir -p $(PREFIX)/include
-	cp $(TARGET) $(PREFIX)/lib/
-	cp $(PUBLIC_INC_DIR)/*.h $(PREFIX)/include/
+$(BUILDDIR)/%.obj: %.cu $(HEADERS) | $(BUILDDIR)
+	$(CC) $(CUFLAGS) -c $< -o $@
 
-uninstall:
-	rm -f $(PREFIX)/lib/$(TARGET)
-	rm -f $(PREFIX)/include/*.h
+# Create the build folder if it doesn't exist
+$(BUILDDIR):
+	mkdir -p $@
+
+debug: CFLAGS = -g -O0 -Xcompiler "$(HOSTFLAGS) -Zi -Fd$(BUILDDIR)/vc.pdb"
+debug: CUFLAGS = -g -G -O0 -Xcompiler "-W3 -Zi -Fd$(BUILDDIR)/vc.pdb"
+debug: all
 
 clean:
-	rm -rf $(BUILD_DIR) $(TARGET)
-
-.PHONY: all install uninstall clean
+	rm -rf $(BUILDDIR)
+	rm -f $(TARGET) $(TARGET:.exe=.lib) $(TARGET:.exe=.exp) *.pdb

@@ -1,0 +1,7 @@
+{
+"function_test":[{
+"op": "add",
+"inputs":[],
+"shapes":[[1, 2, 3], [1, 2, 3], [1, 2, 3]],
+"outputs":[]}]
+}
