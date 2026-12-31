@@ -38,10 +38,12 @@ int gpuArena_getting_new_block_test() {
     if (mem_1 == mem_2) {
     //    printf("mem_1 * == mem_2 * memory was reused\n");
         gpuArena_deallocate(arena, mem_2);
+        gpuArena_free(arena);
         return -1;
     } else{
     //    printf("mem_1 * != mem_2 * new memory was allocated\n");
         gpuArena_deallocate(arena, mem_2);
+        gpuArena_free(arena);
         return 1;
     }
 
@@ -66,18 +68,20 @@ int gpuArena_reusing_block_test() {
     if (mem_1 == mem_2) {
     //    printf("mem_1 * == mem_2 * memory was reused\n");
         gpuArena_deallocate(arena, mem_2);
+        gpuArena_free(arena);
         return 1;
     } else{
     //    printf("mem_1 * != mem_2 * new memory was allocated\n");
         gpuArena_deallocate(arena, mem_2);
-        return 1;
+        gpuArena_free(arena);
+        return -1;
     }
 
 }
 
 int array_1d_creation_test() {
 
-    array *test = array_create_array(DTYPE_F32, 3, (uint64_t[]){3});
+    array *test = array_create_array(DTYPE_F32, 1, (uint64_t[]){3});
 
     if (test) {
         array_free_array_no_arena(test);
@@ -131,9 +135,13 @@ int array_add_data_test() {
 
     if (!test) {
        // printf("Failed to add data to test array\n");
-        array_free_array(arena, test);
+        free(test_data);
+        gpuArena_free(arena);
         return -1;
     } else {
+        free(test_data);
+        array_free_array(arena, test);
+        gpuArena_free(arena);
         return 1;
     }
 
@@ -230,6 +238,7 @@ int array_ops_test() {
     write_close_brace(file);
 
 }
+
 
 int main(void) {
 

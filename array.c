@@ -33,19 +33,19 @@ int64_t *array_calc_stride(uint64_t ndim, uint64_t *shape, size_t dtype_size) {
 // Putting this on hold
 
 int64_t array_calc_view_offset(int64_t parent_offset, uint64_t view_ndim, uint64_t *parent_shape, int64_t *parent_strides) {
-    if (parent_offset < 0 || view_ndim < 0) {
-        printf("array_calc_offset: parent_offset cannot be < 0 and or view_ndim cannot be < 0\n");
-        return NULL;
+    if (parent_offset < 0) {
+        printf("array_calc_offset: parent_offset cannot be < 0\n");
+        return -1;
     }
 
     if (!parent_shape) {
         printf("array_calc_offset: uint64_t * shape ptr is NULL\n");
-        return NULL;
+        return -1;
     }
 
     if (!parent_strides) {
         printf("array_calc_offset: int64_t * strides ptr is NULL\n");
-        return NULL;
+        return -1;
     }
 
 
@@ -54,19 +54,21 @@ int64_t array_calc_view_offset(int64_t parent_offset, uint64_t view_ndim, uint64
 /* ---------- array setters: return the array (for chaining) or NULL ---------- */
 
 array *array_set_shape(array *arr, uint64_t *shape) {
-    if (!arr || !shape) {
-        printf("array_set_shape: array or shape is NULL\n");
+    if (!arr || arr->shape || !shape) {
+        printf("array_set_shape: array * or shape * or arr->shape * is NULL\n");
         return NULL;
     }
+    free(arr->shape);
     arr->shape = shape;
     return arr;
 }
 
 array *array_set_stride(array *arr, int64_t *stride) {
-    if (!arr || !stride) {
-        printf("array_set_stride: array or stride is NULL\n");
+    if (!arr || arr->stride || !stride) {
+        printf("array_set_stride: array * or stride * or arr->stride * is NULL\n");
         return NULL;
     }
+    free(arr->stride);
     arr->stride = stride;
     return arr;
 }
@@ -339,6 +341,8 @@ array *array_create_view(array *arr, uint64_t ndim, uint64_t *shape) {
 
     view->storage = storage;
 
+    view->arena = arr->arena;
+
     view->is_view = true;
 
     return view;
@@ -391,6 +395,8 @@ array *array_create_view_with_strides(array *arr, uint64_t ndim, uint64_t *shape
     storage_retain(storage);
 
     view->storage = storage;
+
+    view->arena = arr->arena;
 
     view->is_view = true;
 
@@ -542,11 +548,10 @@ void array_free_array(gpuArena *arena, array *arr) {
         return;
     }
 
+    arr->arena = NULL;
+    storage_release(arr->storage, arena);
     free(arr->shape);
     free(arr->stride);
-
-    storage_release(arr->storage, arena);
-
     free(arr);
 }
 
@@ -556,7 +561,6 @@ void array_free_array_no_arena(array *arr) {
         printf("array_free_array: array is NULL\n");
         return;
     }
-
     
     free(arr->shape);
     free(arr->stride);

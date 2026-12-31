@@ -11,13 +11,28 @@ bool opsctx_valid_opstype(opsctx_operation_type type) {
     return true;
 }
 
-bool opsctx_valid_dtype(opsctx_operation_type type) {
+bool opsctx_valid_dtype(dtypes type) {
 
     if (type == DTYPE_COUNT || type < 0 || type > DTYPE_COUNT) {
         return false;
     }
 
     return true;
+}
+
+void opsctx_set_optype(opsctx *ctx, opsctx_operation_type type) {
+    if (!ctx) {
+        printf("opsctx_set_optype: opsctx * is NULL\n");
+        return;
+    }
+
+    if (!opsctx_valid_opstype(type)) {
+        printf("opsctx_set_optype: opsctx_operation_type is invalid\n");
+        return;
+    }
+
+    ctx->optype = type;
+
 }
 
 void opsctx_broadcast_shape_elementwise(opsctx *ctx) {
@@ -61,7 +76,7 @@ void opsctx_broadcast_shape_elementwise(opsctx *ctx) {
         broadcast_shape[i] = 1;
     }
 
-    for (int i = 0; i < ctx->numin; i++) {
+    for (uint64_t i = 0; i < ctx->numin; i++) {
 
         uint64_t *arr_shape = array_get_shape(inputs[i]);
         uint64_t arr_ndim = array_get_ndim(inputs[i]);
@@ -73,7 +88,7 @@ void opsctx_broadcast_shape_elementwise(opsctx *ctx) {
             return;
         }
         
-        for (int j = arr_ndim - 1; j >= 0; j--) {
+        for (uint64_t j = arr_ndim - 1; j >= 0; j--) {
 
             uint64_t offset = broadcasted_ndim - arr_ndim;
 
@@ -131,14 +146,14 @@ void opsctx_broadcast_strides_elementwise(opsctx *ctx) {
         uint64_t arr_dim = array_get_ndim(inputs[i]);
         int64_t *new_strides = (uint64_t *) malloc(final_ndim * sizeof(uint64_t));
         uint64_t *arr_shape = array_get_shape(inputs[i]);
-        uint64_t *arr_strides = array_get_stride(inputs[i]);
+        int64_t *arr_strides = array_get_stride(inputs[i]);
         uint64_t offset = final_ndim - arr_dim;
 
-        for (int i = 0; i < final_ndim; i++) {
-            new_strides[i] = 0;
+        for (int k = 0; k < final_ndim; k++) {
+            new_strides[k] = 0;
         }
 
-        for (int j = arr_dim - 1; j >= 0; j--) {
+        for (uint64_t j = arr_dim - 1; j >= 0; j--) {
 
             if (arr_shape[j] == 1) {
                 continue;
@@ -314,11 +329,15 @@ void opsctx_free(opsctx *ctx) {
         return;
     }
 
-    for (int i = 0; i < ctx->numin; i++) {
-        if (ctx->view_pos[i]) {
-            array_free_array(ctx->inputs[i]->arena, ctx->inputs[i]);
+    if (ctx->view_pos != NULL) {
+        for (uint64_t i = 0; i < ctx->numin; i++) {
+            if (ctx->view_pos[i]) {
+                array_free_array(ctx->inputs[i]->arena, ctx->inputs[i]);
+            }
         }
     }
+
+
 
     free(ctx->inputs);
     free(ctx->view_pos);

@@ -44,6 +44,8 @@ void opsctx_build(opsctx *ctx);
 
 void opsctx_dispatch(opsctx *ctx);
 
+void opsctx_set_optype(opsctx *ctx);
+
 void *opsctx_get_broadcasted_shape(opsctx *ctx);
 
 void *opsctx_get_broadcasted_strides(opsctx *ctx);

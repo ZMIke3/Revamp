@@ -13,6 +13,8 @@ array *array_add_mul(gpuArena *arena, array *a, array *b) {
 
     opsctx_add_input(ctx, b);
 
+    opsctx_set_optype(ctx, OPSCTX_OP_ELEMENTWISE);
+
     opsctx_build(ctx);
 
     opsctx_dispatch(ctx);

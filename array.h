@@ -43,7 +43,7 @@ typedef struct array {
 size_t dtypes_sizeof_type(dtypes type);
 
 array *array_create_array(dtypes type, uint64_t ndim, uint64_t *shape);
-// array create view do not consider offset need to implement
+// array create view do not consider offset need to implement, contiguous currently not implemented as well
 array *array_create_view(array *arr, uint64_t ndim, uint64_t *shape);
 array *array_create_view_with_strides(array *arr, uint64_t ndim, uint64_t *shape, int64_t *strides);
 array *array_add_data(gpuArena *arena, array *arr, void *data);
