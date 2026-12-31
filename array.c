@@ -30,6 +30,27 @@ int64_t *array_calc_stride(uint64_t ndim, uint64_t *shape, size_t dtype_size) {
     return stride;
 }
 
+// Putting this on hold
+
+int64_t array_calc_view_offset(int64_t parent_offset, uint64_t view_ndim, uint64_t *parent_shape, int64_t *parent_strides) {
+    if (parent_offset < 0 || view_ndim < 0) {
+        printf("array_calc_offset: parent_offset cannot be < 0 and or view_ndim cannot be < 0\n");
+        return NULL;
+    }
+
+    if (!parent_shape) {
+        printf("array_calc_offset: uint64_t * shape ptr is NULL\n");
+        return NULL;
+    }
+
+    if (!parent_strides) {
+        printf("array_calc_offset: int64_t * strides ptr is NULL\n");
+        return NULL;
+    }
+
+
+}
+
 /* ---------- array setters: return the array (for chaining) or NULL ---------- */
 
 array *array_set_shape(array *arr, uint64_t *shape) {
@@ -224,7 +245,6 @@ void storage_release(Storage *storage, gpuArena *arena) {
 /* ---------- array core: ---------- */
 
 array *array_create_array(dtypes type, uint64_t ndim, uint64_t *shape) {
-
     if (ndim > 0 && !shape) {
         printf("array_create_array: shape is NULL with ndim = %" PRIu64 "\n", ndim);
         return NULL;
@@ -275,6 +295,7 @@ array *array_create_array(dtypes type, uint64_t ndim, uint64_t *shape) {
     out->ndim = ndim;
     out->storage = NULL;
     out->is_view = false;
+    out->offset = 0;
 
     return out;
 }
@@ -356,14 +377,14 @@ array *array_create_view_with_strides(array *arr, uint64_t ndim, uint64_t *shape
         return NULL;
     }
 
-    if (!shape) {
+    if (!strides) {
         printf("array_create_view_with_strides: uint64_t * strides ptr is NULL\n");
         return NULL;
     }
 
     array *view = array_create_array(array_get_dtype(arr), ndim, shape);
 
-    array_set_stride(arr, strides);
+    array_set_stride(view, strides);
 
     Storage *storage = array_get_storage(arr);
 

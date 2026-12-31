@@ -28,6 +28,7 @@ typedef struct opsctx{
     uint64_t numin;
     opsctx_working_flags workflags;
     opsctx_operation_type optype;
+    int *view_pos;
 }opsctx;
 
 

@@ -4,6 +4,7 @@
 
 // Elementwise
 
+// Example function flow
 array *array_add_mul(gpuArena *arena, array *a, array *b) {
 
     opsctx *ctx = opsctx_create();
@@ -16,8 +17,10 @@ array *array_add_mul(gpuArena *arena, array *a, array *b) {
 
     opsctx_dispatch(ctx);
 
+    array *output = ctx->output;
+
     opsctx_free(ctx);
 
-    return ctx->output;
+    return output;
 
 }

@@ -21,9 +21,7 @@ bool opsctx_valid_dtype(opsctx_operation_type type) {
 }
 
 void opsctx_broadcast_shape_elementwise(opsctx *ctx) {
-
     if (!ctx) {
-        ctx->workflags = OPSCTX_LAST_FUNCTION_CALL_FAILED;
         printf("opsctx_broadcast_shape_elementwise: opsctx * is NULL\n");
         return;
     }
@@ -99,7 +97,6 @@ void opsctx_broadcast_shape_elementwise(opsctx *ctx) {
 
 void opsctx_broadcast_strides_elementwise(opsctx *ctx) {
     if (!ctx) {
-        ctx->workflags = OPSCTX_LAST_FUNCTION_CALL_FAILED;
         printf("opsctx_broadcast_strides_elementwise: opsctx * is NULL\n");
         return;
     }
@@ -115,6 +112,13 @@ void opsctx_broadcast_strides_elementwise(opsctx *ctx) {
     uint64_t *final_shape = ctx->broadcasted_shape;
     uint64_t final_ndim = ctx->broadcasted_ndim;
 
+    ctx->view_pos = (int *) malloc(sizeof(int) * ctx->numin);
+
+    if (!ctx->view_pos) {
+        ctx->workflags = OPSCTX_LAST_FUNCTION_CALL_FAILED;
+        printf("opsctx_broadcast_strides_elementwise: failed to allocate memory for view_pos\n");
+        return;
+    }
 
     if (!final_shape || final_ndim <= 0) {
         ctx->workflags = OPSCTX_LAST_FUNCTION_CALL_FAILED;
@@ -125,7 +129,7 @@ void opsctx_broadcast_strides_elementwise(opsctx *ctx) {
     for (int i = 0; i < ctx->numin; i++) {
 
         uint64_t arr_dim = array_get_ndim(inputs[i]);
-        uint64_t *new_strides = (uint64_t *) malloc(final_ndim * sizeof(uint64_t));
+        int64_t *new_strides = (uint64_t *) malloc(final_ndim * sizeof(uint64_t));
         uint64_t *arr_shape = array_get_shape(inputs[i]);
         uint64_t *arr_strides = array_get_stride(inputs[i]);
         uint64_t offset = final_ndim - arr_dim;
@@ -136,9 +140,14 @@ void opsctx_broadcast_strides_elementwise(opsctx *ctx) {
 
         for (int j = arr_dim - 1; j >= 0; j--) {
 
+            if (arr_shape[j] == 1) {
+                continue;
+            }
+
             if (arr_shape[j] == final_shape[j + offset]) {
                 new_strides[j + offset] = arr_strides[j];
-            } else {
+            }          
+            else {
                 ctx->workflags = OPSCTX_LAST_FUNCTION_CALL_FAILED;
                 printf("opsctx_broadcast_strides_elementwise: before calling function opsctx_broadcast_shape_elementwise should be called\n");
                 return;
@@ -147,6 +156,8 @@ void opsctx_broadcast_strides_elementwise(opsctx *ctx) {
         }
 
         ctx->inputs[i] = array_create_view_with_strides(inputs[i], final_ndim, final_shape, new_strides);
+        ctx->view_pos[i] = true;
+
 
     }
 
@@ -156,7 +167,6 @@ void opsctx_broadcast_strides_elementwise(opsctx *ctx) {
 
 void opsctx_broadcast(opsctx *ctx) {
     if (!ctx) {
-        ctx->workflags = OPSCTX_LAST_FUNCTION_CALL_FAILED;
         printf("opsctx_broadcast: opsctx * is NULL\n");
         return;
     }
@@ -193,7 +203,6 @@ dtypes opsctx_determine_output_type(opsctx *ctx) {
 }
 
 opsctx *opsctx_create() {
-
     opsctx *ctx = calloc(1, sizeof(opsctx));
 
     if (!ctx) {
@@ -306,12 +315,13 @@ void opsctx_free(opsctx *ctx) {
     }
 
     for (int i = 0; i < ctx->numin; i++) {
-        if (array_is_view(ctx->inputs[i])) {
-            array_free_array(ctx->inputs[i], ctx->inputs[i]->arena);
+        if (ctx->view_pos[i]) {
+            array_free_array(ctx->inputs[i]->arena, ctx->inputs[i]);
         }
     }
 
     free(ctx->inputs);
+    free(ctx->view_pos);
     free(ctx->broadcasted_shape);
     free(ctx->broadcasted_strides);
     free(ctx);
